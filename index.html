@@ -114,6 +114,9 @@ textarea{min-height:70px;resize:vertical}
 .tcat.tg.on i{transform:rotate(90deg)}
 .tgbody{padding:6px 0 8px}
 .vg{margin-top:2px}
+.vmode{display:flex;gap:0;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.vmode button{flex:1;border:none;background:none;font:inherit;font-size:13px;padding:9px 4px;color:var(--sub);cursor:pointer}
+.vmode button.on{background:var(--rose);color:#fff}
 .vg .tcat.tg{padding:13px 6px}
 .chip.stopchip{color:var(--sub);border-style:dashed}
 .stopbtn{display:block;width:100%;margin:26px 0 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:13px;font:inherit;font-size:14px;color:var(--sub);cursor:pointer}
@@ -405,8 +408,10 @@ function render(){
   const list = live.filter(v => !filter || (v['段階']||'未連絡') === filter).sort(byKana);
   let h = '';
   if (!filter && upcoming.length) h += `<h2>次の約束</h2><div class="list">` + upcoming.slice(0,5).map(v=>card(v)).join('') + `</div>`;
-  h += `<h2>${filter ? esc(filter) : '会場の一覧'}（${list.length}件）　<span style="font-size:11px">あいうえお順・押すと開きます</span></h2>`;
-  if (list.length) {
+  h += `<h2>${filter ? esc(filter) : '会場の一覧'}（${list.length}件）</h2>`;
+  if (list.length) h += `<div class="vmode"><button class="${VMODE==='gyo'?'on':''}" onclick="setVMode('gyo')">あいうえおの行ごと</button><button class="${VMODE==='all'?'on':''}" onclick="setVMode('all')">ぜんぶ表示</button></div>`;
+  if (list.length && VMODE === 'all') h += `<div class="list">${list.map(v=>card(v)).join('')}</div>`;
+  else if (list.length) {
     const by = {}; list.forEach(v => { const g = gyo(v); (by[g] = by[g] || []).push(v); });
     h += GYO.filter(g => by[g]).map(g => { const on = VOPEN.has(g);
       return `<div class="vg"><button class="tcat tg${on?' on':''}" data-g="${g}" onclick="togGyo(this.dataset.g)"><span>${g}<b>${by[g].length}件</b></span><i>▶</i></button>` +
@@ -418,6 +423,8 @@ function render(){
 /* ---- あいうえお順 ---- */
 const GYO = ['あ行','か行','さ行','た行','な行','は行','ま行','や行','ら行','わ行','英数・その他'];
 const VOPEN = new Set();
+let VMODE = (()=>{ try { return localStorage.getItem('karte-vmode') || 'gyo'; } catch(e){ return 'gyo'; } })();
+function setVMode(m){ VMODE = m; try { localStorage.setItem('karte-vmode', m); } catch(e){} render(); }
 function togGyo(g){ VOPEN.has(g) ? VOPEN.delete(g) : VOPEN.add(g); render(); }
 function yomi(v){ return toHira(String((v['よみ']||'').trim() || (v['会場名']||'').trim())); }
 const CLEAN = {'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ','ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ','だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と','ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ','ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ','ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','っ':'つ','ゃ':'や','ゅ':'ゆ','ょ':'よ','ゔ':'う'};
